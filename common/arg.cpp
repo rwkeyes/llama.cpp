@@ -3825,6 +3825,39 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
         }
     ).set_examples({LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_COMPLETION, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_THINK_BUDGET_MESSAGE"));
     add_opt(common_arg(
+        {"--prompt-router"},
+        "classify the prompt text and pick a reasoning budget for requests that did not set one "
+        "(a client budget or an explicit --reasoning-budget always wins; default: disabled)",
+        [](common_params & params) {
+            params.prompt_router = true;
+        }
+    ).set_examples({LLAMA_EXAMPLE_SERVER}).set_env("LLAMA_ARG_PROMPT_ROUTER"));
+    add_opt(common_arg(
+        {"--prompt-router-easy-budget"}, "N",
+        string_format("thinking budget (tokens) the prompt router gives a prompt predicted easy (default: %d)", params.prompt_router_easy_budget),
+        [](common_params & params, int value) {
+            if (value < 0) { throw std::invalid_argument("invalid value"); }
+            params.prompt_router_easy_budget = value;
+        }
+    ).set_examples({LLAMA_EXAMPLE_SERVER}));
+    add_opt(common_arg(
+        {"--prompt-router-hard-budget"}, "N",
+        string_format("thinking budget (tokens) the prompt router gives a prompt predicted hard (default: %d)", params.prompt_router_hard_budget),
+        [](common_params & params, int value) {
+            if (value < 0) { throw std::invalid_argument("invalid value"); }
+            params.prompt_router_hard_budget = value;
+        }
+    ).set_examples({LLAMA_EXAMPLE_SERVER}));
+    add_opt(common_arg(
+        {"--prompt-router-threshold"}, "P",
+        string_format("prompt router: p(pass@1) below which a prompt is treated as hard (default: %.2f)", (double) params.prompt_router_threshold),
+        [](common_params & params, const std::string & value) {
+            const float v = std::stof(value);
+            if (!(v > 0.0f && v <= 1.0f)) { throw std::invalid_argument("must be in (0, 1]"); }
+            params.prompt_router_threshold = v;
+        }
+    ).set_examples({LLAMA_EXAMPLE_SERVER}));
+    add_opt(common_arg(
         {"--reasoning-preserve"},
         {"--no-reasoning-preserve"},
         "preserve reasoning trace in the full history, not just the last assistant message (default: enabled)\n"

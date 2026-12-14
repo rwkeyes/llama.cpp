@@ -691,6 +691,12 @@ struct common_params {
     bool force_pure_content_parser = false;
     common_reasoning_format reasoning_format = COMMON_REASONING_FORMAT_DEEPSEEK;
     int enable_reasoning = -1; // -1 = auto, 0 = disable, 1 = enable
+    // prompt router (tools/server/server-prompt-router.cpp): classify the prompt text and pick a
+    // reasoning budget when neither the request nor --reasoning-budget set one. Off by default.
+    bool  prompt_router = false;
+    int   prompt_router_easy_budget = 300;
+    int   prompt_router_hard_budget = 3000;
+    float prompt_router_threshold = 0.85f; // on p(pass@1): below it the prompt is treated as hard
     bool prefill_assistant = true; // if true, any trailing assistant message will be prefilled into the response
     int sleep_idle_seconds = -1;   // if >0, server will sleep after this many seconds of idle time
 

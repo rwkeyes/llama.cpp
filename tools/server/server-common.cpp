@@ -1,5 +1,7 @@
 #include "arg.h"
 #include "common.h"
+#include "server-prompt-router.h"
+#include <algorithm>
 #include "download.h"
 #include "log.h"
 #include "llama.h"
@@ -1694,6 +1696,29 @@ json oaicompat_chat_params_parse(
     {
         int reasoning_budget = json_value(body, "reasoning_budget_tokens",
                                json_value(body, "thinking_budget_tokens", -1));
+        // Prompt router: a DEFAULT only. A client-sent budget wins (reasoning_budget != -1 here),
+        // and a server started with an explicit --reasoning-budget keeps it (opt.reasoning_budget >= 0).
+        if (reasoning_budget == -1 && opt.prompt_router && opt.reasoning_budget < 0) {
+            std::string prompt_text;
+            for (const auto & msg : inputs.messages) {
+                if (msg.role == "user") {
+                    prompt_text += msg.content;
+                    prompt_text += "\n";
+                }
+            }
+            const auto routed = prompt_router_evaluate(prompt_text, opt.prompt_router_easy_budget,
+                                                       opt.prompt_router_hard_budget, opt.prompt_router_threshold);
+            if (routed.applied) {
+                reasoning_budget = routed.budget;
+                // A budget at or above the request's own token cap can leave the answer empty
+                // (the model never gets past thinking): keep it strictly below the cap.
+                const int cap = json_value(body, "n_predict", json_value(body, "max_tokens", -1));
+                if (cap > 0 && reasoning_budget >= cap) {
+                    reasoning_budget = std::max(0, cap - 1);
+                }
+                SRV_INF("prompt router: p(pass)=%.3f -> reasoning_budget=%d\n", (double) routed.p_pass, reasoning_budget);
+            }
+        }
         if (reasoning_budget == -1) {
             reasoning_budget = opt.reasoning_budget;
         }

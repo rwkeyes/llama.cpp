@@ -388,6 +388,11 @@ struct server_chat_params {
     bool media_allow_private_urls = false;
     bool force_pure_content = false;
     std::string json_schema;
+    // prompt router (server-prompt-router.cpp); off by default, only fills an unset budget
+    bool  prompt_router = false;
+    int   prompt_router_easy_budget = 300;
+    int   prompt_router_hard_budget = 3000;
+    float prompt_router_threshold = 0.85f;
 };
 
 // used by /completions endpoint
